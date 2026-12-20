@@ -1,6 +1,6 @@
 # Piano di sviluppo: app Saber Manager su BLE
 
-Ultimo aggiornamento: 2026-10-25.
+Ultimo aggiornamento: 2026-12-20.
 File collegati (nella cartella superiore): `../saber_manager-note-app-BLE.md` (analisi del codice di `dev`), `../ESP32-bridge-note.md`, `../saber_bridge/piano-FW-bridge.md` (piano del firmware e **contratto BLE**, sezione 3: questo piano lo richiama senza ripeterlo).
 
 ## 1. Punto di partenza
@@ -28,6 +28,10 @@ Fonti: protocollo ufficiale `LamaDiLuce/polaris-opencore/Documentation/COMMS-PRO
 - `SAVE` rende persistenti i colori senza VBUS; risponde dopo **313 ms**, gli altri comandi entro 16 ms.
 - Il comando va terminato con il **solo LF**: con `\r\n` la spada non risponde.
 - Le risposte coincidono con l'emulatore del bridge (`main/nxt_emu.c`), riprodotto in `FakeSaber`.
+
+**Corretto dalle fasi F6 e F7 del firmware** sulla NXT reale (2026-12-20, `../saber_bridge/piano-FW-bridge.md`, F6, F7 e 3.2):
+- **Ogni comando costa circa 250 ms**, non 16 (`WR?` subito dopo l'apertura a parte): media 261 ms, massima 446 ms su 4800 comandi. Il ritardo è nella spada (stesso valore con il cavo diretto sul PC), non nel bridge. `SAVE` risponde con il primo byte dopo circa 510 ms. Il timeout di 3 s per richiesta basta.
+- **L'ingresso della spada è piccolo e scarta in silenzio.** Oltre circa 100 byte scritti di fila, alcuni comandi vanno persi senza errore (96 byte: tutti risposti; 144 byte: 46 su 48; 240 byte: 15 su 80; 4 KB: 23 su 1366), e `0x81` non scatta, perché il bridge li ha già consegnati alla spada. Regola per l'app: **un solo comando in volo**, la scrittura successiva solo dopo la risposta; se si uniscono più comandi in una scrittura, al massimo **64 byte**. Un comando `C0=r,g,b,w` occupa al più 20 byte.
 
 ## 2. Flusso di lavoro: gitflow
 
@@ -120,7 +124,7 @@ Si può dividere in due rami: `feature/saber-link` (trasporto, link, test) e poi
 - `lib/services/saber_link.dart`:
   - una sola sottoscrizione a `onData` per tutta la connessione;
   - buffer di testo → righe complete (`\n`, ignora `\r`); scarto e log delle righe `#`;
-  - una richiesta alla volta (coda);
+  - una richiesta alla volta (coda), e non per comodità: la spada scarta in silenzio i comandi oltre circa 100 byte di fila (sezione 1.1), quindi niente scritture in anticipo né comandi accodati nella stessa scrittura oltre i 64 byte;
   - `request(cmd, {match, lines = 1, timeout = 3 s})`: `match` è il prefisso atteso; le righe che non corrispondono vengono scartate e loggate, così una risposta arrivata dopo un timeout non viene attribuita alla richiesta successiva;
   - con `lines > 1` raccoglie N righe corrispondenti (per `c?/f?/w?`);
   - alla disconnessione la richiesta in corso fallisce con `SaberDisconnectedException`.
@@ -132,7 +136,7 @@ Si può dividere in due rami: `feature/saber-link` (trasporto, link, test) e poi
   - `setColor` e `setActiveBank` = scrittura + `SAVE`.
   - `saveColorBank` = 3 colori (+ `B=`) + un `SAVE`.
   - `saveAllColorBanks` e `saveAllColorBanksWithProgress` = 24 colori + `B=` + un `SAVE` (26 operazioni nel progresso, invece di 25 `S`).
-- Via le pause fisse (100 ms dopo ogni invio, 300/500 ms fra i bank): il ciclo richiesta/risposta fa già da controllo di flusso. Si rimettono solo se F0 o F6 mostrano che la NXT ne ha bisogno.
+- Via le pause fisse (100 ms dopo ogni invio, 300/500 ms fra i bank): il ciclo richiesta/risposta fa già da controllo di flusso. Si rimettono solo se F0 o F6 mostrano che la NXT ne ha bisogno. F6 e F7 (2026-12-20): le pause non servono, ma il ciclo richiesta/risposta è obbligatorio, non solo comodo (vedi 1.1).
 - Controllo dell'eco: `C0=...` deve ricevere `OK C0=...`.
 - Handshake: un solo `WR?` → `OK, Write Ready`, timeout 3 s, un secondo tentativo.
 - Info: `V=` e `S=`; `SaberType.animaNXT` se la versione inizia con `NXT_`.
@@ -180,7 +184,8 @@ Uscita: l'app funziona con il trasporto finto, la UI dei colori legge e scrive, 
   - nuovo tentativo automatico di connessione dopo 500 ms se Android la rifiuta prima di aprirla (`GATT_ERROR` 133, visto al primo tentativo dopo un riavvio del bridge; non si è ripresentato nella prova del nuovo tentativo);
   - schermata colori: spada scollegata con la finestra di "Save All" aperta (chiudeva la finestra invece della schermata, con il rischio di chiudere anche la home; avviso sbagliato), ritorno in cima dopo ogni comando, `setState` dopo l'uscita;
   - "Scanning" invece di "No SaberBridge found" durante la richiesta dei permessi.
-- Non verificati: `0x81` (con comandi corti il buffer non si riempie: da provare con F7), richiesta di accensione del Bluetooth, Android ≤ 11.
+- Non verificati: `0x81` (con comandi corti il buffer non si riempie; anche in F7 sulla NXT reale non scatta mai, perché la spada assorbe i byte via USB e poi li scarta: vedi 1.1), richiesta di accensione del Bluetooth, Android ≤ 11.
+- **Tempi attesi con la NXT reale** (F6, ancora da verificare con l'app): circa 250 ms per comando, quindi "Save Bank" (3 colori + `B=` + `SAVE`) circa 1,5 s e "Save All" (24 colori + `B=` + `SAVE`) circa 7 s, contro 0,24 s e 1,3 s con il fake. L'indicatore di avanzamento di "Save All" deve restare visibile e senza timeout globali sotto i 15 s.
 - Per il firmware: il DIS riporta la versione `0.0.0`; va impostata prima di `v0.1.0`.
 
 ### A7 – Pairing e pulizia (`feature/ble-pairing`, `feature/cleanup`)
@@ -196,7 +201,7 @@ Uscita: l'app funziona con il trasporto finto, la UI dei colori legge e scrive, 
 2. Scansione: il bridge compare con RSSI; nessun altro dispositivo in lista.
 3. Connessione con spada spenta: messaggio "accendi la spada"; all'accensione l'handshake parte da solo.
 4. Info: versione `NXT_...` e seriale corretti.
-5. Colori: lettura dei colori reali all'apertura; anteprima; salvataggio di un bank; "salva tutto" in pochi secondi, con un solo `SAVE`; i colori restano dopo aver spento e riacceso la spada.
+5. Colori: lettura dei colori reali all'apertura; anteprima; salvataggio di un bank; "salva tutto" in circa 7 s con la NXT reale (250 ms per comando), con l'avanzamento visibile e un solo `SAVE`; i colori restano dopo aver spento e riacceso la spada.
 6. Spada spenta durante l'uso: l'app torna in "bridge connesso, spada assente" senza bloccarsi.
 7. Bridge spento o fuori portata: l'app torna alla schermata di connessione con un messaggio chiaro.
 
