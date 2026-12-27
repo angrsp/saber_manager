@@ -86,7 +86,7 @@ Equivalente senza git-flow: `git switch -c feature/ble-base dev` … `git switch
 
 | Versione | Quando | Contenuto |
 |---|---|---|
-| `v0.1.0` | dopo A6, con il bridge `v0.1.0` | connessione BLE, info, lettura e scrittura colori sulla NXT |
+| `v0.1.0` | dopo A6, con il bridge `v0.1.0` | connessione BLE, info, lettura e scrittura colori sulla NXT. **Rilasciata il 2026-12-27** (`pubspec.yaml` `0.1.0+1`, tag `v0.1.0` su `main`, pubblicato su GitHub) |
 | `v0.2.0` | dopo A7 | pairing con bonding (insieme al bridge `v1.0.0`) e pulizia |
 
 Nel ramo `release/0.1.0`: `pubspec.yaml` → `version: 0.1.0+1`, README, prova manuale completa (sezione 4).
