@@ -191,7 +191,12 @@ Uscita: l'app funziona con il trasporto finto, la UI dei colori legge e scrive, 
 **Punto 2 fatto (2026-12-27)**: APK di release compilato da `dev` (`flutter analyze` pulito, 81 test verdi), telefono Android, bridge `v0.1.0` con la NXT reale (`NXT_1.1.0`).
 - Eseguiti e riusciti: connessione e handshake, lettura dei colori reali (bank e 24 colori), anteprima, "Save Bank", "Save All", colori mantenuti dopo aver spento e riaccesa la spada, spada spenta durante l'uso. Nessun difetto emerso.
 - Non registrati: i tempi di "Save Bank" e "Save All" (la stima è circa 1,5 s e circa 7 s, da 250 ms per comando).
-- Ancora non verificati: `0x81` (con la spada reale non scatta mai, vedi 1.1), prima installazione con la richiesta dei permessi e Bluetooth spento (sezione 4, punto 1), bridge spento o fuori portata (punto 7), richiesta di accensione del Bluetooth, Android ≤ 11.
+- **Prima installazione e Bluetooth spento** (sezione 4, punto 1), provati lo stesso giorno, tutti corretti:
+  - i permessi si chiedono alla prima scansione (al tocco di Connect), non all'avvio;
+  - concessi: parte la scansione e il bridge compare in lista;
+  - negati: banner con `Bluetooth permission denied: enable it in the app settings` e pulsante Settings. `permission_handler` 12.1.0 lo classifica come permanente già dopo il primo rifiuto: la richiesta di Android non ricompare e il secondo rifiuto non si può provare. Da Settings, concessi i permessi, "Scan Again" parte senza riavviare l'app;
+  - Bluetooth spento: Android chiede di accenderlo; rispondendo di no, compare `Turn on Bluetooth to find the SaberBridge` dopo l'attesa di 15 s (`_waitStatus` in `bluetooth_access.dart`), con l'app che nel frattempo sembra in ricerca. Miglioria facoltativa, non fatta: usare il risultato di `requestEnable` (`false` se l'utente rifiuta) e mostrare subito il messaggio.
+- Ancora non verificati: `0x81` (con la spada reale non scatta mai, vedi 1.1), bridge spento o fuori portata (sezione 4, punto 7), Android ≤ 11.
 
 ### A7 – Pairing e pulizia (`feature/ble-pairing`, `feature/cleanup`)
 - Pairing con bonding quando il firmware ha la fase F9: dialog di pairing Android, gestione del bond perso o rifiutato.
