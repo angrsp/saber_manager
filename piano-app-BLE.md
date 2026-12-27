@@ -196,7 +196,8 @@ Uscita: l'app funziona con il trasporto finto, la UI dei colori legge e scrive, 
   - concessi: parte la scansione e il bridge compare in lista;
   - negati: banner con `Bluetooth permission denied: enable it in the app settings` e pulsante Settings. `permission_handler` 12.1.0 lo classifica come permanente già dopo il primo rifiuto: la richiesta di Android non ricompare e il secondo rifiuto non si può provare. Da Settings, concessi i permessi, "Scan Again" parte senza riavviare l'app;
   - Bluetooth spento: Android chiede di accenderlo; rispondendo di no, compare `Turn on Bluetooth to find the SaberBridge` dopo l'attesa di 15 s (`_waitStatus` in `bluetooth_access.dart`), con l'app che nel frattempo sembra in ricerca. Miglioria facoltativa, non fatta: usare il risultato di `requestEnable` (`false` se l'utente rifiuta) e mostrare subito il messaggio.
-- Ancora non verificati: `0x81` (con la spada reale non scatta mai, vedi 1.1), bridge spento o fuori portata (sezione 4, punto 7), Android ≤ 11.
+- **Bridge spento durante l'uso** (sezione 4, punto 7), provato lo stesso giorno: corretto.
+- Non verificati, per scelta: `0x81` (con la spada reale non scatta mai, vedi 1.1; la regola dei 64 byte tiene l'app lontana dal limite e non c'è modo realistico di provocarlo) e Android ≤ 11. Con questo la prova manuale della sezione 4 è completa e A6 è conclusa.
 
 ### A7 – Pairing e pulizia (`feature/ble-pairing`, `feature/cleanup`)
 - Pairing con bonding quando il firmware ha la fase F9: dialog di pairing Android, gestione del bond perso o rifiutato.
