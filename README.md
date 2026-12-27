@@ -13,6 +13,18 @@ Development follows [`piano-app-BLE.md`](piano-app-BLE.md) (in Italian); the bri
 
 File uploads, sounds and firmware updates go through the saber's USB mass storage and are not available over BLE.
 
+## Status: v0.1.0
+
+First release, tested on an Android phone with the SaberBridge firmware `v0.1.0` and a real Anima NXT: connection and
+handshake, reading the colors, live preview, saving a bank or all banks (colors persist after the saber is power-cycled),
+saber or bridge switched off during use, first install with the permission prompts and Bluetooth off.
+
+Things to know:
+
+- The saber answers each command in about 250 ms, so "Save All" (24 colors + `SAVE`) takes around 7 seconds.
+- The app sends one command at a time: the saber silently drops commands beyond about 100 bytes sent back to back.
+- Not verified: the bridge's `0x81` "buffer full" error on a real saber, and Android 11 or earlier.
+
 Platforms: Android 7 or later (API 24, Flutter's minimum). iOS is configured but not tested yet.
 
 ## Project structure
