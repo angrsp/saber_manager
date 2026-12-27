@@ -1,6 +1,6 @@
 # Piano di sviluppo: app Saber Manager su BLE
 
-Ultimo aggiornamento: 2026-12-20.
+Ultimo aggiornamento: 2026-12-27.
 File collegati (nella cartella superiore): `../saber_manager-note-app-BLE.md` (analisi del codice di `dev`), `../ESP32-bridge-note.md`, `../saber_bridge/piano-FW-bridge.md` (piano del firmware e **contratto BLE**, sezione 3: questo piano lo richiama senza ripeterlo).
 
 ## 1. Punto di partenza
@@ -186,7 +186,12 @@ Uscita: l'app funziona con il trasporto finto, la UI dei colori legge e scrive, 
   - "Scanning" invece di "No SaberBridge found" durante la richiesta dei permessi.
 - Non verificati: `0x81` (con comandi corti il buffer non si riempie; anche in F7 sulla NXT reale non scatta mai, perché la spada assorbe i byte via USB e poi li scarta: vedi 1.1), richiesta di accensione del Bluetooth, Android ≤ 11.
 - **Tempi attesi con la NXT reale** (F6, ancora da verificare con l'app): circa 250 ms per comando, quindi "Save Bank" (3 colori + `B=` + `SAVE`) circa 1,5 s e "Save All" (24 colori + `B=` + `SAVE`) circa 7 s, contro 0,24 s e 1,3 s con il fake. L'indicatore di avanzamento di "Save All" deve restare visibile e senza timeout globali sotto i 15 s.
-- Per il firmware: il DIS riporta la versione `0.0.0`; va impostata prima di `v0.1.0`.
+- Per il firmware: il DIS riporta la versione `0.0.0`; va impostata prima di `v0.1.0`. **Fatto**: il bridge `v0.1.0` (2026-12-26) pubblica `0.1.0`.
+
+**Punto 2 fatto (2026-12-27)**: APK di release compilato da `dev` (`flutter analyze` pulito, 81 test verdi), telefono Android, bridge `v0.1.0` con la NXT reale (`NXT_1.1.0`).
+- Eseguiti e riusciti: connessione e handshake, lettura dei colori reali (bank e 24 colori), anteprima, "Save Bank", "Save All", colori mantenuti dopo aver spento e riaccesa la spada, spada spenta durante l'uso. Nessun difetto emerso.
+- Non registrati: i tempi di "Save Bank" e "Save All" (la stima è circa 1,5 s e circa 7 s, da 250 ms per comando).
+- Ancora non verificati: `0x81` (con la spada reale non scatta mai, vedi 1.1), prima installazione con la richiesta dei permessi e Bluetooth spento (sezione 4, punto 1), bridge spento o fuori portata (punto 7), richiesta di accensione del Bluetooth, Android ≤ 11.
 
 ### A7 – Pairing e pulizia (`feature/ble-pairing`, `feature/cleanup`)
 - Pairing con bonding quando il firmware ha la fase F9: dialog di pairing Android, gestione del bond perso o rifiutato.
